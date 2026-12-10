@@ -1,4 +1,4 @@
-"""Conservative, testable checks for model-observed chart features.
+"""Directional decisions from model-observed chart features.
 
 These are design filters, not measured probabilities or guarantees. All image
 observations still come from a fallible model; there is no market-data feed.
@@ -22,6 +22,7 @@ OBSERVATION_SCHEMA = {
         "readable": {"type": "string", "enum": YN_ENUM},
         "right_edge": {"type": "string", "enum": YN_ENUM},
         "closed_candles": {"type": "integer", "minimum": 0, "maximum": 300},
+        "direction": {"type": "string", "enum": ["BUY", "SELL", "UNKNOWN"]},
         "setup": {"type": "string", "enum": SETUPS},
         "closed_confirmation": {"type": "string", "enum": YN_ENUM},
         "trend": {"type": "string", "enum": TREND_ENUM},
@@ -32,22 +33,19 @@ OBSERVATION_SCHEMA = {
         "context_trend": {"type": "string", "enum": TREND_ENUM},
         "observation": {"type": "string"},
     },
-    "required": ["market", "timeframe", "readable", "right_edge", "closed_candles",
+    "required": ["market", "timeframe", "readable", "right_edge", "closed_candles", "direction",
                  "setup", "closed_confirmation", "trend", "move_extended",
                  "opposing_barrier", "context_market", "context_timeframe",
                  "context_trend", "observation"],
 }
 
-REASONS = {
+ERRORS = {
     "invalid_observation": "تعذرت قراءة بيانات الشارت بشكل موثوق.",
     "unreadable": "الصورة أو آخر الشموع غير واضحة؛ أرسل لقطة أوضح تشمل اسم الأصل والفريم.",
-    "symbol_or_timeframe": "اسم الأصل أو الفريم غير واضح، أو لا يطابق الاختيار.",
-    "right_edge": "لا يمكن التأكد من ظهور آخر الشموع في طرف الشارت.",
-    "insufficient_bars": "عدد الشموع المغلقة الظاهرة غير كافٍ.",
-    "no_setup": "لم يظهر نموذج سكالبينج واضح ومؤكد على الشموع المغلقة.",
-    "risk": "الحركة ممتدة أو يوجد حاجز قريب، أو لا يمكن التحقق منهما.",
-    "trend": "اتجاه الشارت يعاكس الفرصة أو غير واضح للنمط المحدد.",
-    "context": "فريم M5 غير واضح أو لا يطابق الأصل أو يعاكس الفرصة.",
+    "symbol_or_timeframe": "الأصل أو الفريم الظاهر لا يطابق الاختيار. اختر الإعداد الصحيح.",
+    "insufficient_bars": "لا تظهر شموع كافية للقراءة. أرفق صورة أوضح للشارت.",
+    "no_direction": "تعذرت قراءة اتجاه من الصورة. أرفق شارتًا أوضح.",
+    "context": "صورة M5 لا تطابق الأصل أو الفريم المختار.",
 }
 
 
@@ -66,40 +64,53 @@ def _valid(obs):
     return True
 
 
-def _wait(code):
-    return {"analysis": "WAIT", "reason": REASONS[code], "code": code}
+def _error(code):
+    return {"error": ERRORS[code], "code": code}
 
 
 def evaluate(obs, market, timeframe, mode):
-    """Only an entirely qualified observation becomes BUY or SELL."""
+    """Return a directional estimate for readable charts, with visible caveats."""
     if market not in MARKETS or timeframe not in TIMEFRAMES or mode not in MODES or not _valid(obs):
-        return _wait("invalid_observation")
+        return _error("invalid_observation")
     expected_tf = "M1" if timeframe == "M1+M5" else timeframe
     if obs["readable"] != "YES":
-        return _wait("unreadable")
-    if obs["market"] != market or obs["timeframe"] != expected_tf:
-        return _wait("symbol_or_timeframe")
-    if obs["right_edge"] != "YES":
-        return _wait("right_edge")
-    if obs["closed_candles"] < (8 if mode == "aggressive" else 10):
-        return _wait("insufficient_bars")
+        return _error("unreadable")
+    if obs["market"] not in {market, "UNKNOWN"} or obs["timeframe"] not in {expected_tf, "UNKNOWN"}:
+        return _error("symbol_or_timeframe")
+    if obs["closed_candles"] < 3:
+        return _error("insufficient_bars")
+    if timeframe == "M1+M5" and (obs["context_market"] not in {market, "UNKNOWN"}
+                                 or obs["context_timeframe"] not in {"M5", "UNKNOWN"}):
+        return _error("context")
     setup = obs["setup"]
-    if setup in {"NONE", "UNKNOWN"} or obs["closed_confirmation"] != "YES":
-        return _wait("no_setup")
-    if setup.startswith("MOMENTUM_") and mode != "aggressive":
-        return _wait("no_setup")
-    if obs["move_extended"] != "NO" or obs["opposing_barrier"] != "NO":
-        return _wait("risk")
-    direction = "UP" if setup.endswith("_UP") else "DOWN"
+    decision = obs["direction"]
+    # If the model did not provide its preferred side, use only a visible,
+    # confirmed setup or an explicit visible directional trend as a fallback.
+    if decision == "UNKNOWN" and obs["closed_confirmation"] == "YES" and setup.endswith(("_UP", "_DOWN")):
+        decision = "BUY" if setup.endswith("_UP") else "SELL"
+    if decision == "UNKNOWN" and obs["trend"] in {"UP", "DOWN"}:
+        decision = "BUY" if obs["trend"] == "UP" else "SELL"
+    if decision == "UNKNOWN":
+        return _error("no_direction")
+    direction = "UP" if decision == "BUY" else "DOWN"
     opposite = "DOWN" if direction == "UP" else "UP"
-    if obs["trend"] in {"UNKNOWN", opposite} or (mode == "conservative" and obs["trend"] != direction):
-        return _wait("trend")
-    if timeframe == "M1+M5":
-        if (obs["context_market"] != market or obs["context_timeframe"] != "M5"
-                or obs["context_trend"] in {opposite, "UNKNOWN"}
-                or (mode == "conservative" and obs["context_trend"] != direction)):
-            return _wait("context")
+    caveats = []
+    if obs["market"] == "UNKNOWN" or obs["timeframe"] == "UNKNOWN":
+        caveats.append("تعذر تأكيد الأصل أو الفريم من الصورة")
+    if obs["right_edge"] != "YES":
+        caveats.append("تعذر تأكيد ظهور آخر الشارت")
+    if obs["move_extended"] == "YES":
+        caveats.append("الحركة ممتدة")
+    if obs["opposing_barrier"] == "YES":
+        caveats.append("يوجد حاجز معاكس قريب")
+    if obs["trend"] == opposite:
+        caveats.append("الاتجاه الظاهر يعاكس القرار")
+    if timeframe == "M1+M5" and obs["context_trend"] == opposite:
+        caveats.append("اتجاه M5 معاكس")
     names = {"SWEEP_RECLAIM": "سحب سيولة واستعادة", "BREAK_RETEST": "اختراق وإعادة اختبار", "MOMENTUM": "زخم مؤكد"}
-    pattern = setup.rsplit("_", 1)[0]
-    return {"analysis": "BUY" if direction == "UP" else "SELL", "setup": names[pattern],
-            "reason": "إشارة تقديرية من الشموع المغلقة في الصورة.", "code": "qualified"}
+    setup_matches = setup.endswith("_" + direction) and obs["closed_confirmation"] == "YES"
+    pattern = names.get(setup.rsplit("_", 1)[0], "ترجيح من حركة الشموع") if setup_matches else "ترجيح من حركة الشموع"
+    return {"analysis": decision, "setup": pattern,
+            "reason": "تقدير وقت الصورة، وليس سعرًا حيًا.",
+            "warning": "تنبيه: " + "؛ ".join(caveats) if caveats else "",
+            "code": "directional"}

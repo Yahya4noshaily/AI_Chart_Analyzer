@@ -11,116 +11,123 @@ import app
 from engine import evaluate
 
 
-def good_observation(**changes):
-    observation = {
+def observation(**changes):
+    result = {
         "market": "BTCUSD", "timeframe": "M1", "readable": "YES", "right_edge": "YES",
-        "closed_candles": 16, "setup": "SWEEP_RECLAIM_UP", "closed_confirmation": "YES",
-        "trend": "UP", "move_extended": "NO", "opposing_barrier": "NO",
+        "closed_candles": 16, "direction": "BUY", "setup": "SWEEP_RECLAIM_UP",
+        "closed_confirmation": "YES", "trend": "UP", "move_extended": "NO", "opposing_barrier": "NO",
         "context_market": "UNKNOWN", "context_timeframe": "UNKNOWN", "context_trend": "UNKNOWN",
         "observation": "استعادة مستوى بعد سحب سيولة.",
     }
-    observation.update(changes)
-    return observation
+    result.update(changes)
+    return result
 
 
-def image_bytes(width=600, height=900):
+def image_bytes():
     output = io.BytesIO()
-    Image.new("RGB", (width, height), "white").save(output, "PNG")
+    Image.new("RGB", (600, 900), "white").save(output, "PNG")
     return output.getvalue()
 
 
 class SignalEngineTests(unittest.TestCase):
-    def check_wait(self, **changes):
-        self.assertEqual(evaluate(good_observation(**changes), "BTCUSD", "M1", "balanced")["analysis"], "WAIT")
+    def test_readable_chart_returns_model_direction(self):
+        for side in ("BUY", "SELL"):
+            with self.subTest(side=side):
+                actual = evaluate(observation(direction=side, setup="NONE"), "BTCUSD", "M1", "balanced")
+                self.assertEqual(actual["analysis"], side)
+                self.assertNotIn("error", actual)
 
-    def test_buy_and_sell_come_from_confirmed_patterns(self):
-        self.assertEqual(evaluate(good_observation(), "BTCUSD", "M1", "balanced")["analysis"], "BUY")
-        obs = good_observation(setup="BREAK_RETEST_DOWN", trend="DOWN")
-        self.assertEqual(evaluate(obs, "BTCUSD", "M1", "conservative")["analysis"], "SELL")
+    def test_no_named_setup_or_momentum_still_returns_direction(self):
+        for setup in ("NONE", "UNKNOWN", "MOMENTUM_UP"):
+            for mode in ("aggressive", "balanced", "conservative"):
+                with self.subTest(setup=setup, mode=mode):
+                    actual = evaluate(observation(setup=setup, closed_confirmation="NO"), "BTCUSD", "M1", mode)
+                    self.assertEqual(actual["analysis"], "BUY")
 
-    def test_unclear_or_wrong_identity_never_returns_direction(self):
-        for changes in ({"readable": "UNKNOWN"}, {"market": "UNKNOWN"}, {"market": "XAUUSD"},
-                        {"timeframe": "M5"}, {"right_edge": "UNKNOWN"}, {"closed_candles": 5}):
-            with self.subTest(changes=changes):
-                self.check_wait(**changes)
-
-    def test_forming_candle_or_conflicting_risk_never_returns_direction(self):
-        for changes in ({"closed_confirmation": "NO"}, {"setup": "NONE"},
-                        {"move_extended": "UNKNOWN"}, {"opposing_barrier": "YES"}, {"trend": "DOWN"}):
-            with self.subTest(changes=changes):
-                self.check_wait(**changes)
-
-    def test_aggressive_momentum_is_still_closed_and_not_extended(self):
-        obs = good_observation(setup="MOMENTUM_UP", closed_candles=8)
-        self.assertEqual(evaluate(obs, "BTCUSD", "M1", "aggressive")["analysis"], "BUY")
-        self.assertEqual(evaluate(obs, "BTCUSD", "M1", "balanced")["analysis"], "WAIT")
-        obs["closed_confirmation"] = "NO"
-        self.assertEqual(evaluate(obs, "BTCUSD", "M1", "aggressive")["analysis"], "WAIT")
-
-    def test_conservative_requires_directional_alignment(self):
-        obs = good_observation(trend="RANGE")
+    def test_fallback_uses_visible_trend_or_confirmed_setup(self):
+        obs = observation(direction="UNKNOWN", setup="BREAK_RETEST_DOWN", trend="RANGE")
+        self.assertEqual(evaluate(obs, "BTCUSD", "M1", "balanced")["analysis"], "SELL")
+        obs.update(setup="NONE", trend="UP")
         self.assertEqual(evaluate(obs, "BTCUSD", "M1", "balanced")["analysis"], "BUY")
-        self.assertEqual(evaluate(obs, "BTCUSD", "M1", "conservative")["analysis"], "WAIT")
+        obs["trend"] = "UNKNOWN"
+        self.assertIn("error", evaluate(obs, "BTCUSD", "M1", "balanced"))
 
-    def test_m5_context_must_match_and_not_oppose(self):
-        obs = good_observation(context_market="BTCUSD", context_timeframe="M5", context_trend="UP")
-        self.assertEqual(evaluate(obs, "BTCUSD", "M1+M5", "balanced")["analysis"], "BUY")
-        for key, value in (("context_market", "XAUUSD"), ("context_timeframe", "M1"),
-                           ("context_trend", "DOWN"), ("context_trend", "UNKNOWN")):
-            with self.subTest(key=key, value=value):
-                bad = dict(obs, **{key: value})
-                self.assertEqual(evaluate(bad, "BTCUSD", "M1+M5", "balanced")["analysis"], "WAIT")
+    def test_unreadable_or_definitely_wrong_market_is_an_error(self):
+        for change in ({"readable": "NO"}, {"readable": "UNKNOWN"}, {"market": "XAUUSD"},
+                       {"timeframe": "M5"}, {"closed_candles": 2}):
+            with self.subTest(change=change):
+                actual = evaluate(observation(**change), "BTCUSD", "M1", "balanced")
+                self.assertIn("error", actual)
+                self.assertNotIn("analysis", actual)
 
-    def test_malformed_or_untrusted_model_output_fails_closed(self):
-        for bad in ({}, None, good_observation(closed_candles=True),
-                    good_observation(setup="BUY"), dict(good_observation(), extra="x")):
+    def test_unknown_labels_do_not_prevent_direction_but_warn(self):
+        actual = evaluate(observation(market="UNKNOWN", timeframe="UNKNOWN", right_edge="UNKNOWN"),
+                          "BTCUSD", "M1", "balanced")
+        self.assertEqual(actual["analysis"], "BUY")
+        self.assertIn("تعذر تأكيد", actual["warning"])
+
+    def test_mixed_evidence_preserves_direction_and_surfaces_caveats(self):
+        actual = evaluate(observation(move_extended="YES", opposing_barrier="YES", trend="DOWN"),
+                          "BTCUSD", "M1", "balanced")
+        self.assertEqual(actual["analysis"], "BUY")
+        self.assertIn("الحركة ممتدة", actual["warning"])
+        self.assertIn("حاجز معاكس", actual["warning"])
+        self.assertIn("يعُاكس".replace("ُ", ""), actual["warning"])
+
+    def test_opposing_m5_yields_direction_with_warning_and_wrong_context_errors(self):
+        obs = observation(context_market="BTCUSD", context_timeframe="M5", context_trend="DOWN")
+        actual = evaluate(obs, "BTCUSD", "M1+M5", "balanced")
+        self.assertEqual(actual["analysis"], "BUY")
+        self.assertIn("M5", actual["warning"])
+        obs["context_market"] = "XAUUSD"
+        self.assertIn("error", evaluate(obs, "BTCUSD", "M1+M5", "balanced"))
+
+    def test_malformed_observation_is_an_error(self):
+        for bad in ({}, None, observation(closed_candles=True), observation(direction="BUY NOW")):
             with self.subTest(bad=bad):
-                self.assertEqual(evaluate(bad, "BTCUSD", "M1", "balanced")["analysis"], "WAIT")
+                self.assertIn("error", evaluate(bad, "BTCUSD", "M1", "balanced"))
 
 
 class EndpointTests(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app.app)
-        self.form = {"market": "BTCUSD", "tf": "M1", "mode": "balanced", "key": "test-key"}
+        self.form = {"market": "BTCUSD", "tf": "M1", "mode": "aggressive", "key": "test-key"}
         self.file = {"chart": ("chart.png", image_bytes(), "image/png")}
 
-    def test_health_and_home_do_not_require_key(self):
-        self.assertEqual(self.client.get("/health").json()["version"], "scalping-independent-1.0")
+    def test_home_and_health(self):
+        self.assertEqual(self.client.get("/health").json()["version"], "scalping-independent-1.1")
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertIn("EXECUTE SCALP", response.text)
+        self.assertNotIn("'WAIT'", response.text)
         self.assertEqual(response.headers["cache-control"], "no-store")
 
-    def test_provider_is_called_with_image_then_filters(self):
-        with patch.object(app, "provider_observe", return_value=good_observation()) as provider:
+    def test_mode_and_image_are_forwarded_to_model(self):
+        with patch.object(app, "provider_observe", return_value=observation()) as provider:
             response = self.client.post("/analyze", data=self.form, files=self.file)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["analysis"], "BUY")
-        self.assertTrue(provider.call_args.args[3][0].startswith("data:image/jpeg;base64,"))
+        self.assertEqual(provider.call_args.args[3], "aggressive")
+        self.assertTrue(provider.call_args.args[4][0].startswith("data:image/jpeg;base64,"))
         self.assertNotIn("test-key", response.text)
 
-    def test_bad_images_never_reach_the_provider(self):
+    def test_unreadable_chart_returns_error_not_signal(self):
+        with patch.object(app, "provider_observe", return_value=observation(readable="NO")):
+            response = self.client.post("/analyze", data=self.form, files=self.file)
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("error", response.json())
+        self.assertNotIn("analysis", response.json())
+
+    def test_bad_images_do_not_reach_provider(self):
         with patch.object(app, "provider_observe") as provider:
             invalid = {"chart": ("bad.png", b"not a picture", "image/png")}
             self.assertEqual(self.client.post("/analyze", data=self.form, files=invalid).status_code, 400)
-            small = {"chart": ("small.png", image_bytes(100, 200), "image/png")}
-            self.assertEqual(self.client.post("/analyze", data=self.form, files=small).status_code, 400)
             provider.assert_not_called()
 
     def test_missing_context_is_explained(self):
         data = dict(self.form, tf="M1+M5")
         self.assertEqual(self.client.post("/analyze", data=data, files=self.file).status_code, 400)
 
-    def test_context_image_is_sent_and_validated(self):
-        data = dict(self.form, tf="M1+M5")
-        files = dict(self.file, context=("m5.png", image_bytes(), "image/png"))
-        observed = good_observation(context_market="BTCUSD", context_timeframe="M5", context_trend="DOWN")
-        with patch.object(app, "provider_observe", return_value=observed) as provider:
-            response = self.client.post("/analyze", data=data, files=files)
-        self.assertEqual(response.json()["analysis"], "WAIT")
-        self.assertEqual(len(provider.call_args.args[3]), 2)
-
-    def test_provider_auth_error_is_safe_and_specific(self):
+    def test_auth_error_is_specific_and_does_not_expose_key(self):
         error = urllib.error.HTTPError("https://api.openai.com", 401, "unauthorized", {}, io.BytesIO(b'{}'))
         with patch.object(app, "provider_observe", side_effect=error):
             response = self.client.post("/analyze", data=self.form, files=self.file)
@@ -128,9 +135,9 @@ class EndpointTests(unittest.TestCase):
         self.assertIn("401", response.json()["error"])
         self.assertNotIn("test-key", response.text)
 
-    def test_provider_request_uses_structured_observation_and_high_detail(self):
+    def test_provider_request_uses_mode_structured_output_and_high_detail(self):
         captured = {}
-        result = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(good_observation())}}]}
+        result = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(observation())}}]}
         class FakeResponse:
             def __enter__(self): return self
             def __exit__(self, *_): pass
@@ -139,8 +146,9 @@ class EndpointTests(unittest.TestCase):
             captured.update(json.loads(req.data))
             return FakeResponse()
         with patch("urllib.request.urlopen", side_effect=fake_urlopen):
-            app.provider_observe("test-key", "BTCUSD", "M1", ["data:image/jpeg;base64,YQ=="])
+            app.provider_observe("test-key", "BTCUSD", "M1", "aggressive", ["data:image/jpeg;base64,YQ=="])
         self.assertEqual(captured["response_format"]["type"], "json_schema")
+        self.assertIn("aggressive", captured["messages"][1]["content"][0]["text"])
         self.assertEqual(captured["messages"][1]["content"][1]["image_url"]["detail"], "high")
 
 

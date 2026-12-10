@@ -42,7 +42,7 @@
       </section>
     </fieldset>
   </form>
-  <section class="panel result" aria-live="polite" aria-atomic="true"><div class="out-label">SIGNAL OUTPUT // IMAGE ONLY</div><div class="out" id="out">STANDBY</div><p class="pattern" id="pattern"></p><p class="explain" id="explain">بانتظار صورة الشارت</p></section>
+  <section class="panel result" aria-live="polite" aria-atomic="true"><div class="out-label">SIGNAL OUTPUT // IMAGE ONLY</div><div class="out" id="out">STANDBY</div><p class="pattern" id="pattern"></p><p class="explain" id="explain">ارفع صورة الشارت لبدء التحليل</p></section>
   <div class="footnote"><span class="icon">ⓘ</span><span><b>وقت اللقطة فقط:</b> لا توجد أسعار حية، وقد يتغير السعر قبل ظهور النتيجة. لا توجد نسبة ربح مضمونة.</span></div>
 </main>
 <script>
@@ -64,7 +64,7 @@
     throw Error('الصورة كبيرة بعد الضغط؛ اختر لقطة أصغر.');
   }
   form.addEventListener('submit',async event=>{event.preventDefault();if(!chart.files.length){out.textContent='اختر صورة الشارت أولاً';out.className='out error';explain.textContent='';return}if(tf.value==='M1+M5'&&!context.files.length){out.textContent='أرفق صورة M5 أيضًا';out.className='out error';explain.textContent='';return}const data=new FormData(form),mainFile=chart.files[0],secondFile=tf.value==='M1+M5'?context.files[0]:null;out.textContent='SCANNING';out.className='out';pattern.textContent='';explain.textContent='جاري فحص الصورة والشموع المغلقة';controls.disabled=true;run.disabled=true;
-    try{data.set('chart',await prepareImage(mainFile),'chart.jpg');if(secondFile)data.set('context',await prepareImage(secondFile),'context.jpg');const response=await fetch('/analyze',{method:'POST',body:data,cache:'no-store'});const result=await response.json();if(!response.ok||result.error){out.textContent=result.error||'تعذر تحليل الصورة';out.className='out error';explain.textContent='';return}if(!['BUY','SELL','WAIT'].includes(result.analysis))throw Error('bad response');out.textContent=result.analysis;out.className='out '+result.analysis.toLowerCase();pattern.textContent=result.setup||'';explain.textContent=result.reason||''}catch(error){out.textContent=error.message&&error.message.startsWith('الصورة')?error.message:'تعذر تجهيز الصورة أو الاتصال بخادم التحليل';out.className='out error';explain.textContent=''}finally{controls.disabled=false;run.disabled=false;context.disabled=tf.value!=='M1+M5'}
+    try{data.set('chart',await prepareImage(mainFile),'chart.jpg');if(secondFile)data.set('context',await prepareImage(secondFile),'context.jpg');const response=await fetch('/analyze',{method:'POST',body:data,cache:'no-store'});const result=await response.json();if(!response.ok||result.error){out.textContent=result.error||'تعذر تحليل الصورة';out.className='out error';explain.textContent='';return}if(!['BUY','SELL'].includes(result.analysis))throw Error('bad response');out.textContent=result.analysis;out.className='out '+result.analysis.toLowerCase();pattern.textContent=result.setup||'';explain.textContent=[result.reason,result.warning].filter(Boolean).join(' — ')}catch(error){out.textContent=error.message&&error.message.startsWith('الصورة')?error.message:'تعذر تجهيز الصورة أو الاتصال بخادم التحليل';out.className='out error';explain.textContent=''}finally{controls.disabled=false;run.disabled=false;context.disabled=tf.value!=='M1+M5'}
   });
 </script>
 </body>
