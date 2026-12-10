@@ -1,4 +1,5 @@
 import base64
+import binascii
 import json
 import logging
 import os
@@ -174,3 +175,40 @@ async def analyze(market: str = Form(...), tf: str = Form(...), mode: str = Form
     except Exception as exc:
         log.warning("vision processing failed: %s", type(exc).__name__)
         return JSONResponse({"error": "تعذر قراءة استجابة محرك التحليل. حاول مجددًا."}, status_code=502)
+
+
+@app.post("/shortcut/analyze")
+async def shortcut_analyze(request: Request):
+    # Shortcuts can submit encoded images in JSON without a multipart file field.
+    chunks = []
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > MAX_REQUEST_BYTES:
+            return JSONResponse({"error": "حجم الصورة بعد الضغط كبير."}, status_code=413)
+        chunks.append(chunk)
+    try:
+        body = json.loads(b"".join(chunks))
+    except (ValueError, UnicodeDecodeError):
+        return JSONResponse({"error": "صيغة الطلب غير صالحة."}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"error": "صيغة الطلب غير صالحة."}, status_code=400)
+    chart = body.get("chart")
+    market, tf, mode = (body.get(name) for name in ("market", "tf", "mode"))
+    key = body.get("key", "")
+    if not all(isinstance(value, str) for value in (chart, market, tf, mode, key)):
+        return JSONResponse({"error": "البيانات المرسلة غير مكتملة."}, status_code=400)
+    if tf == "M1+M5":
+        return JSONResponse({"error": "الاختصار يدعم صورة واحدة وفريمًا واحدًا."}, status_code=400)
+    # iOS may wrap base64 output across lines. Reject all other non-base64 data.
+    if len(chart) > 2_600_000:
+        return JSONResponse({"error": "حجم الصورة بعد الضغط كبير."}, status_code=413)
+    compact = re.sub(r"[\r\n\t ]", "", chart)
+    if len(compact) > ((MAX_IMAGE_BYTES + 2) // 3) * 4:
+        return JSONResponse({"error": "حجم الصورة بعد الضغط كبير."}, status_code=413)
+    try:
+        image = base64.b64decode(compact, validate=True)
+    except (ValueError, binascii.Error):
+        return JSONResponse({"error": "تعذر قراءة الصورة المرسلة من الاختصار."}, status_code=400)
+    return await analyze(market=market, tf=tf, mode=mode, key=key,
+                         chart=UploadFile(file=BytesIO(image), filename="chart.jpg"), context=None)

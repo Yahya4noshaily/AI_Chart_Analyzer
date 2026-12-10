@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 import unittest
@@ -150,6 +151,31 @@ class EndpointTests(unittest.TestCase):
         self.assertEqual(captured["response_format"]["type"], "json_schema")
         self.assertIn("aggressive", captured["messages"][1]["content"][0]["text"])
         self.assertEqual(captured["messages"][1]["content"][1]["image_url"]["detail"], "high")
+
+    def test_iphone_shortcut_json_sends_decoded_image_and_returns_direction(self):
+        encoded = base64.b64encode(image_bytes()).decode()
+        payload = dict(self.form, chart=encoded[:50] + "\n" + encoded[50:])
+        with patch.object(app, "provider_observe", return_value=observation()) as provider:
+            response = self.client.post("/shortcut/analyze", json=payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["analysis"], "BUY")
+        self.assertEqual(provider.call_args.args[:4], ("test-key", "BTCUSD", "M1", "aggressive"))
+        self.assertTrue(provider.call_args.args[4][0].startswith("data:image/jpeg;base64,"))
+        self.assertNotIn("test-key", response.text)
+
+    def test_iphone_shortcut_rejects_bad_or_unreadable_images(self):
+        with patch.object(app, "provider_observe") as provider:
+            for chart in ("@@@", base64.b64encode(b"not an image").decode()):
+                response = self.client.post("/shortcut/analyze", json=dict(self.form, chart=chart))
+                self.assertEqual(response.status_code, 400)
+            provider.assert_not_called()
+
+    def test_iphone_shortcut_reports_missing_key_and_unsupported_context(self):
+        payload = dict(self.form, chart=base64.b64encode(image_bytes()).decode())
+        with patch.dict(app.os.environ, {"OPENAI_API_KEY": ""}):
+            self.assertEqual(self.client.post("/shortcut/analyze", json=dict(payload, key="")).status_code, 503)
+        self.assertEqual(self.client.post("/shortcut/analyze", json=dict(payload, tf="M1+M5")).status_code, 400)
+        self.assertEqual(self.client.post("/shortcut/analyze", json=[]).status_code, 400)
 
 
 if __name__ == "__main__":
