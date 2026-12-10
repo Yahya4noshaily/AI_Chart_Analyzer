@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#030908">
+  <title>QUANTUM X // SCALPING</title>
+  <style>
+    :root{color-scheme:dark;--ink:#e9fff3;--muted:#8eae9e;--green:#58ffab;--border:#1c4f3b;--red:#ff6477;--gold:#fbdc79}
+    *{box-sizing:border-box}body{margin:0;background:#030908;color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% -10%,#0d3b28 0,transparent 45%),linear-gradient(#1b684c10 1px,transparent 1px),linear-gradient(90deg,#1b684c10 1px,transparent 1px);background-size:auto,32px 32px,32px 32px}
+    main{width:min(100%,680px);margin:auto;padding:24px 17px 45px}header{direction:ltr;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:3px 2px 22px;border-bottom:1px solid #20563e}
+    .eyebrow,.micro{font:700 10px ui-monospace,Menlo,monospace;letter-spacing:2px;color:#80cba1}.brand{margin:7px 0 3px;font:900 clamp(25px,7vw,37px)/1 ui-monospace,Menlo,monospace;letter-spacing:-1.5px;color:#e8fff2;text-shadow:0 0 22px #3aff9952}.brand span{color:var(--green)}
+    .sub{font:11px ui-monospace,Menlo,monospace;letter-spacing:1.6px;color:#79b891}.badge{border:1px solid #2f7652;color:#9dffc5;border-radius:30px;padding:7px 10px;font:700 10px ui-monospace,monospace;white-space:nowrap}.dot{display:inline-block;background:var(--green);height:7px;width:7px;border-radius:50%;box-shadow:0 0 11px var(--green);margin-right:5px}
+    .intro{padding:19px 3px 1px;display:flex;align-items:center;justify-content:space-between;gap:10px}.intro h1{font-size:19px;margin:0}.intro p{font-size:13px;color:var(--muted);margin:3px 0 0}.label-no{direction:ltr;color:#58c889;font:700 11px ui-monospace,monospace}
+    .panel{background:linear-gradient(150deg,#0a1913ed,#07110ded);border:1px solid var(--border);border-radius:16px;margin-top:16px;padding:17px;box-shadow:0 14px 50px #0006}.section-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.section-title{font-weight:750;font-size:15px}.number{direction:ltr;color:#60e9a2;font:11px ui-monospace,monospace}
+    fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.72}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{grid-column:1/-1}label{display:block;color:#abc7b8;font-size:12px;font-weight:650}select,input[type=password],input[type=text]{display:block;width:100%;height:47px;margin-top:7px;padding:0 12px;border:1px solid #265b43;border-radius:9px;background:#07140e;color:#eefdf3;font:600 15px system-ui}
+    select:focus,input:focus,button:focus-visible,summary:focus-visible{outline:2px solid #a4ffca;outline-offset:2px}.drop{position:relative;display:flex;align-items:center;gap:14px;min-height:86px;border:1px dashed #418961;border-radius:11px;padding:13px;background:#071b10;cursor:pointer}.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.plus{font:300 31px ui-monospace,monospace;color:var(--green)}.drop strong{display:block;color:#d2ffe0;font-size:14px}.drop small{display:block;font-size:11px;color:#84aa93}.preview{display:none;width:100%;max-height:230px;object-fit:contain;border-radius:8px;margin:12px 0 0;background:#030907}.context-block{display:none;margin-top:14px}.context-note{font-size:11px;color:#d3c284;margin:8px 2px 0}
+    details{margin:16px 0 0;border-top:1px solid #193d2d;padding-top:13px}summary{cursor:pointer;color:#b5d6c2;font-size:13px}.key-row{display:flex;gap:8px;align-items:end}.key-row label{flex:1}.key-toggle{width:auto;min-width:65px;height:47px;background:#142a1d;border:1px solid #315d43;border-radius:9px;color:#baffd3;font-size:12px}.help{display:block;color:#819d8b;font-size:11px;margin-top:6px}
+    .run{width:100%;border:0;border-radius:10px;margin-top:16px;min-height:53px;background:linear-gradient(90deg,#35e989,#83ffc2);color:#03150b;font:900 16px ui-monospace,system-ui;letter-spacing:1px;cursor:pointer;box-shadow:0 0 25px #19d87930}.run:disabled{opacity:.55;cursor:progress}
+    .result{position:relative;overflow:hidden;min-height:190px;display:flex;flex-direction:column;justify-content:center;text-align:center}.result:after{content:"";pointer-events:none;position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 6px,#50ff9706 7px 8px)}.out-label{direction:ltr;color:#70c897;font:700 10px ui-monospace,monospace;letter-spacing:2px}.out{direction:ltr;font:900 clamp(36px,12vw,68px)/1.2 ui-monospace,monospace;color:#c5e6d2;margin:14px 0 5px}.out.buy{color:var(--green);text-shadow:0 0 24px #38fb9970}.out.sell{color:var(--red);text-shadow:0 0 24px #ff526570}.out.wait{color:var(--gold);text-shadow:0 0 20px #ffe77a35}.out.error{font:700 17px/1.7 system-ui;color:#ffb4b4;direction:rtl}.explain{color:#b1d0bd;font-size:13px;min-height:20px;margin:2px 0}.pattern{font-size:12px;color:#72e7a5;margin:0}
+    .footnote{display:flex;gap:9px;margin:15px 2px 0;color:#9ab9a7;font-size:12px;line-height:1.8}.footnote b{color:#d7f7e1}.icon{font:14px ui-monospace,monospace;color:#55db91}
+    @media(max-width:390px){main{padding-left:12px;padding-right:12px}.panel{padding:14px}.badge{font-size:9px}.grid{gap:8px}}
+  </style>
+</head>
+<body>
+<main>
+  <header><div><div class="eyebrow">INDEPENDENT VISION TERMINAL / 01</div><div class="brand">QUANTUM <span>X</span></div><div class="sub">SCALPING SIGNAL ENGINE</div></div><div class="badge"><span class="dot"></span> SNAPSHOT</div></header>
+  <div class="intro"><div><h1>محطة السكالبينج</h1><p>ارفع صورة الشارت للحصول على قرار وقت اللقطة</p></div><div class="label-no">SYS // 01</div></div>
+  <form id="form" novalidate>
+    <fieldset id="controls">
+      <section class="panel"><div class="section-top"><div class="section-title">إعداد الفرصة</div><div class="number">01 / CONFIG</div></div>
+        <div class="grid"><label>السوق<select name="market" id="market"><option>BTCUSD</option><option>XAUUSD</option><option>US500</option></select></label><label>الفريم<select name="tf" id="tf"><option value="M1">M1</option><option value="M5">M5</option><option value="M1+M5">M1 + M5</option></select></label>
+          <label class="full">نمط السكالبينج<select name="mode" id="mode"><option value="balanced">متوازن</option><option value="aggressive">هجومي</option><option value="conservative">محافظ</option></select></label></div>
+      </section>
+      <section class="panel"><div class="section-top"><div class="section-title">صورة الشارت</div><div class="number">02 / INPUT</div></div>
+        <label class="drop"><span class="plus">＋</span><span><strong id="file-label">اختر صورة الشارت</strong><small>PNG / JPG / WEBP · حتى 9 ميغابايت</small></span><input id="chart" name="chart" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+        <img class="preview" id="preview" alt="معاينة صورة الشارت الرئيسية">
+        <div class="context-block" id="context-block"><label class="drop"><span class="plus">＋</span><span><strong id="context-label">اختر صورة M5 الإضافية</strong><small>أرفقها مع صورة M1</small></span><input id="context" name="context" type="file" accept="image/jpeg,image/png,image/webp" disabled></label><img class="preview" id="context-preview" alt="معاينة صورة M5"><p class="context-note">تأكد أن الصورتين لنفس السوق ومأخوذتان في الوقت نفسه تقريبًا؛ لا يمكن للموقع التحقق من حداثتهما.</p></div>
+        <details><summary>إعدادات الاتصال · API KEY</summary><div class="key-row"><label>مفتاح OpenAI API<input id="key" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."></label><button type="button" id="key-toggle" class="key-toggle">إظهار</button></div><small class="help">يُرسل المفتاح مع طلب التحليل ولا يُحفظ في الموقع. قد تُحتسب تكلفة على حساب API.</small></details>
+        <button class="run" id="run" type="submit">⚡ EXECUTE SCALP</button>
+      </section>
+    </fieldset>
+  </form>
+  <section class="panel result" aria-live="polite" aria-atomic="true"><div class="out-label">SIGNAL OUTPUT // IMAGE ONLY</div><div class="out" id="out">STANDBY</div><p class="pattern" id="pattern"></p><p class="explain" id="explain">بانتظار صورة الشارت</p></section>
+  <div class="footnote"><span class="icon">ⓘ</span><span><b>وقت اللقطة فقط:</b> لا توجد أسعار حية، وقد يتغير السعر قبل ظهور النتيجة. لا توجد نسبة ربح مضمونة.</span></div>
+</main>
+<script>
+  const form=document.querySelector('#form'),controls=document.querySelector('#controls'),tf=document.querySelector('#tf'),chart=document.querySelector('#chart'),context=document.querySelector('#context'),contextBlock=document.querySelector('#context-block'),out=document.querySelector('#out'),explain=document.querySelector('#explain'),pattern=document.querySelector('#pattern'),run=document.querySelector('#run');
+  let imageUrl,contextUrl;
+  function reset(){out.textContent='READY';out.className='out';pattern.textContent='';explain.textContent='جاهز لتحليل صورة الشارت'}
+  function previewFile(input,img,label,isContext){let old=isContext?contextUrl:imageUrl;if(old)URL.revokeObjectURL(old);const file=input.files[0];if(file){const url=URL.createObjectURL(file);if(isContext)contextUrl=url;else imageUrl=url;img.src=url;img.style.display='block';label.textContent=file.name}else{img.removeAttribute('src');img.style.display='none';label.textContent=isContext?'اختر صورة M5 الإضافية':'اختر صورة الشارت'}reset()}
+  chart.addEventListener('change',()=>previewFile(chart,document.querySelector('#preview'),document.querySelector('#file-label'),false));
+  context.addEventListener('change',()=>previewFile(context,document.querySelector('#context-preview'),document.querySelector('#context-label'),true));
+  tf.addEventListener('change',()=>{const active=tf.value==='M1+M5';contextBlock.style.display=active?'block':'none';context.disabled=!active;context.required=active;reset()});
+  document.querySelector('#market').addEventListener('change',reset);document.querySelector('#mode').addEventListener('change',reset);
+  document.querySelector('#key-toggle').addEventListener('click',e=>{const key=document.querySelector('#key');key.type=key.type==='password'?'text':'password';e.currentTarget.textContent=key.type==='password'?'إظهار':'إخفاء'});
+  form.addEventListener('submit',async event=>{event.preventDefault();if(!chart.files.length){out.textContent='اختر صورة الشارت أولاً';out.className='out error';explain.textContent='';return}if(tf.value==='M1+M5'&&!context.files.length){out.textContent='أرفق صورة M5 أيضًا';out.className='out error';explain.textContent='';return}const data=new FormData(form);out.textContent='SCANNING';out.className='out';pattern.textContent='';explain.textContent='جاري فحص الصورة والشموع المغلقة';controls.disabled=true;run.disabled=true;
+    try{const response=await fetch('/analyze',{method:'POST',body:data,cache:'no-store'});const result=await response.json();if(!response.ok||result.error){out.textContent=result.error||'تعذر تحليل الصورة';out.className='out error';explain.textContent='';return}if(!['BUY','SELL','WAIT'].includes(result.analysis))throw Error('bad response');out.textContent=result.analysis;out.className='out '+result.analysis.toLowerCase();pattern.textContent=result.setup||'';explain.textContent=result.reason||''}catch(error){out.textContent='تعذر الاتصال بخادم التحليل';out.className='out error';explain.textContent=''}finally{controls.disabled=false;run.disabled=false;context.disabled=tf.value!=='M1+M5'}
+  });
+</script>
+</body>
+</html>
