@@ -19,8 +19,8 @@ from engine import MARKETS, MODES, OBSERVATION_SCHEMA, TIMEFRAMES, evaluate
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 log = logging.getLogger("quantum-scalping")
-MAX_IMAGE_BYTES = 9 * 1024 * 1024
-MAX_REQUEST_BYTES = 19 * 1024 * 1024
+MAX_IMAGE_BYTES = 1_800_000
+MAX_REQUEST_BYTES = 4_000_000
 Image.MAX_IMAGE_PIXELS = 20_000_000
 PAGE = (Path(__file__).parent / "index.html").read_text(encoding="utf-8")
 
@@ -54,7 +54,7 @@ async def headers_and_limit(request: Request, call_next):
     except ValueError:
         return JSONResponse({"error": "حجم الطلب غير صالح."}, status_code=400)
     if declared < 0 or declared > MAX_REQUEST_BYTES:
-        return JSONResponse({"error": "حجم الصور كبير؛ الحد 9 ميغابايت للصورة."}, status_code=413)
+        return JSONResponse({"error": "حجم الصور بعد الضغط كبير؛ اختر صورًا أصغر."}, status_code=413)
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -154,7 +154,7 @@ async def analyze(market: str = Form(...), tf: str = Form(...), mode: str = Form
         if tf == "M1+M5":
             images.append(image_data(await context.read(MAX_IMAGE_BYTES + 1)))
     except (ValueError, OSError, UnidentifiedImageError, Image.DecompressionBombWarning, Image.DecompressionBombError):
-        return JSONResponse({"error": "الصورة غير صالحة أو صغيرة جدًا أو تتجاوز 9 ميغابايت. استخدم PNG أو JPG أو WEBP."}, status_code=400)
+        return JSONResponse({"error": "الصورة غير صالحة أو صغيرة جدًا أو كبيرة بعد الضغط. استخدم PNG أو JPG أو WEBP."}, status_code=400)
     try:
         observed = await run_in_threadpool(provider_observe, key, market, tf, images)
         return JSONResponse(evaluate(observed, market, tf, mode))
