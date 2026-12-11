@@ -1,0 +1,110 @@
+{
+  "asset": "XAUUSD",
+  "horizon_bars": 3,
+  "mode": "balanced",
+  "source": "kevingtlin/Market-Data-Lab",
+  "source_commit": "9d19afba6e1a1c2f9c4fbe85cb2fcf2778584dc7",
+  "train": "2026-07",
+  "selection": "2026-08",
+  "holdout": "2026-09",
+  "fees": "Quoted bid/ask spread included. No commissions, slippage, latency or financing.",
+  "coverage": "Numerical candles, not image extraction. Non-overlapping positions; flat exits are not wins.",
+  "frames": {
+    "M1": {
+      "train_signals": 10591,
+      "august_rules": {
+        "signals": 9694,
+        "buy": 4880,
+        "sell": 4814,
+        "unchanged_mid": 103,
+        "direction_correct": 4715,
+        "positive_after_spread": 3446,
+        "direction_pct": 48.64,
+        "positive_after_spread_pct": 35.55,
+        "mean_after_spread_usd_per_oz": -0.69684
+      },
+      "august_fitted": {
+        "signals": 9694,
+        "buy": 4743,
+        "sell": 4951,
+        "unchanged_mid": 103,
+        "direction_correct": 4828,
+        "positive_after_spread": 3497,
+        "direction_pct": 49.8,
+        "positive_after_spread_pct": 36.07,
+        "mean_after_spread_usd_per_oz": -0.66022
+      },
+      "frozen_model": "calibrated",
+      "holdout": {
+        "signals": 9854,
+        "buy": 4916,
+        "sell": 4938,
+        "unchanged_mid": 10,
+        "direction_correct": 4884,
+        "positive_after_spread": 3615,
+        "direction_pct": 49.56,
+        "positive_after_spread_pct": 36.69,
+        "mean_after_spread_usd_per_oz": -0.64116
+      },
+      "last_move_baseline": {
+        "signals": 9854,
+        "buy": 4881,
+        "sell": 4973,
+        "unchanged_mid": 10,
+        "direction_correct": 4908,
+        "positive_after_spread": 3612,
+        "direction_pct": 49.81,
+        "positive_after_spread_pct": 36.66,
+        "mean_after_spread_usd_per_oz": -0.68146
+      }
+    },
+    "M5": {
+      "train_signals": 2151,
+      "august_rules": {
+        "signals": 1887,
+        "buy": 945,
+        "sell": 942,
+        "unchanged_mid": 37,
+        "direction_correct": 883,
+        "positive_after_spread": 791,
+        "direction_pct": 46.79,
+        "positive_after_spread_pct": 41.92,
+        "mean_after_spread_usd_per_oz": -0.87174
+      },
+      "august_fitted": {
+        "signals": 1887,
+        "buy": 932,
+        "sell": 955,
+        "unchanged_mid": 37,
+        "direction_correct": 925,
+        "positive_after_spread": 822,
+        "direction_pct": 49.02,
+        "positive_after_spread_pct": 43.56,
+        "mean_after_spread_usd_per_oz": -0.60422
+      },
+      "frozen_model": "calibrated",
+      "holdout": {
+        "signals": 1808,
+        "buy": 911,
+        "sell": 897,
+        "unchanged_mid": 1,
+        "direction_correct": 911,
+        "positive_after_spread": 815,
+        "direction_pct": 50.39,
+        "positive_after_spread_pct": 45.08,
+        "mean_after_spread_usd_per_oz": -0.64916
+      },
+      "last_move_baseline": {
+        "signals": 1808,
+        "buy": 888,
+        "sell": 920,
+        "unchanged_mid": 1,
+        "direction_correct": 870,
+        "positive_after_spread": 775,
+        "direction_pct": 48.12,
+        "positive_after_spread_pct": 42.87,
+        "mean_after_spread_usd_per_oz": -1.0461
+      }
+    }
+  }
+}
