@@ -50,7 +50,18 @@ evidence, even when a named setup is absent or conditions are mixed. Weigh recen
 candles, swing structure, rejection, and any visible context chart. Treat the forming
 candle as incomplete. Set direction UNKNOWN only when the image contains no readable
 candlestick chart or there is no observable directional evidence at all. Never guess a
-price, assert a calibrated probability, claim a guaranteed result, or infer freshness."""
+price, assert a calibrated probability, claim a guaranteed result, or infer freshness.
+For a visible horizontal range, identify range_position (LOWER, MIDDLE, UPPER, UNKNOWN)
+from the most recent price location relative to the repeatedly visible range boundaries;
+use UNKNOWN if boundaries or location cannot be determined. range_rejection is BULLISH
+only for a completed candle visibly rejecting the lower boundary and closing back inside,
+BEARISH only for a completed candle rejecting the upper boundary and closing back inside,
+NONE only when clearly absent, otherwise UNKNOWN. range_breakout is UP or DOWN only for
+a completed candle closing beyond a repeatedly visible boundary, NONE when the recent
+closed candles clearly remain inside the range, otherwise UNKNOWN. Never infer a range,
+rejection or breakout solely because the user selected this mode. A forming candle does
+not establish rejection or breakout. If a range is not visible, use UNKNOWN for all
+three range fields. Give priority to a clear breakout over a supposed countertrend bounce."""
 
 
 @app.middleware("http")
@@ -76,7 +87,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return {"ok": True, "version": "scalping-independent-1.1"}
+    return {"ok": True, "version": "range-independent-1.0"}
 
 
 def image_data(data: bytes) -> str:

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#030908">
-  <title>QUANTUM X // SCALPING</title>
+  <title>QUANTUM X // RANGE SCALPER</title>
   <style>
     :root{color-scheme:dark;--ink:#e9fff3;--muted:#8eae9e;--green:#58ffab;--border:#1c4f3b;--red:#ff6477;--gold:#fbdc79}
     *{box-sizing:border-box}body{margin:0;background:#030908;color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -25,12 +25,12 @@
 </head>
 <body>
 <main>
-  <header><div><div class="eyebrow">INDEPENDENT VISION TERMINAL / 01</div><div class="brand">QUANTUM <span>X</span></div><div class="sub">SCALPING SIGNAL ENGINE</div></div><div class="badge"><span class="dot"></span> SNAPSHOT</div></header>
-  <div class="intro"><div><h1>محطة السكالبينج</h1><p>ارفع صورة الشارت للحصول على قرار وقت اللقطة</p></div><div class="label-no">SYS // 01</div></div>
+  <header><div><div class="eyebrow">INDEPENDENT VISION TERMINAL / RANGE</div><div class="brand">QUANTUM <span>RANGE</span></div><div class="sub">SCALPING SIGNAL ENGINE</div></div><div class="badge"><span class="dot"></span> SNAPSHOT</div></header>
+  <div class="intro"><div><h1>سكالبينج الاتجاه والتذبذب</h1><p>ارفع صورة تظهر حدود النطاق والشموع الأخيرة للتحليل</p></div><div class="label-no">SYS // RANGE</div></div>
   <form id="form" novalidate>
     <fieldset id="controls">
       <section class="panel"><div class="section-top"><div class="section-title">إعداد الفرصة</div><div class="number">01 / CONFIG</div></div>
-        <div class="grid"><label>السوق<select name="market" id="market"><option>BTCUSD</option><option>XAUUSD</option><option>US500</option></select></label><label>الفريم<select name="tf" id="tf"><option value="M1">M1</option><option value="M5">M5</option><option value="M1+M5">M1 + M5</option></select></label>
+        <div class="grid"><label>السوق<select name="market" id="market"><option>XAUUSD</option><option>BTCUSD</option><option>US500</option></select></label><label>الفريم<select name="tf" id="tf"><option value="M1">M1</option><option value="M5">M5</option><option value="M1+M5">M1 + M5</option></select></label>
           <label class="full">نمط السكالبينج<select name="mode" id="mode"><option value="balanced">متوازن</option><option value="aggressive">هجومي</option><option value="conservative">محافظ</option></select></label></div>
       </section>
       <section class="panel"><div class="section-top"><div class="section-title">صورة الشارت</div><div class="number">02 / INPUT</div></div>
@@ -42,7 +42,7 @@
       </section>
     </fieldset>
   </form>
-  <section class="panel result" aria-live="polite" aria-atomic="true"><div class="out-label">SIGNAL OUTPUT // IMAGE ONLY</div><div class="out" id="out">STANDBY</div><p class="pattern" id="pattern"></p><p class="explain" id="explain">ارفع صورة الشارت لبدء التحليل</p></section>
+  <section class="panel result" aria-live="polite" aria-atomic="true"><div class="out-label">SIGNAL OUTPUT // IMAGE ONLY</div><div class="out" id="out">READY</div><p class="pattern" id="pattern"></p><p class="explain" id="explain">ارفع صورة الشارت لبدء التحليل</p></section>
   <div class="footnote"><span class="icon">ⓘ</span><span><b>وقت اللقطة فقط:</b> لا توجد أسعار حية، وقد يتغير السعر قبل ظهور النتيجة. لا توجد نسبة ربح مضمونة.</span></div>
 </main>
 <script>

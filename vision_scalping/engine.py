@@ -26,6 +26,9 @@ OBSERVATION_SCHEMA = {
         "setup": {"type": "string", "enum": SETUPS},
         "closed_confirmation": {"type": "string", "enum": YN_ENUM},
         "trend": {"type": "string", "enum": TREND_ENUM},
+        "range_position": {"type": "string", "enum": ["LOWER", "MIDDLE", "UPPER", "UNKNOWN"]},
+        "range_rejection": {"type": "string", "enum": ["BULLISH", "BEARISH", "NONE", "UNKNOWN"]},
+        "range_breakout": {"type": "string", "enum": ["UP", "DOWN", "NONE", "UNKNOWN"]},
         "move_extended": {"type": "string", "enum": YN_ENUM},
         "opposing_barrier": {"type": "string", "enum": YN_ENUM},
         "context_market": {"type": "string", "enum": MARKET_ENUM},
@@ -34,7 +37,7 @@ OBSERVATION_SCHEMA = {
         "observation": {"type": "string"},
     },
     "required": ["market", "timeframe", "readable", "right_edge", "closed_candles", "direction",
-                 "setup", "closed_confirmation", "trend", "move_extended",
+                 "setup", "closed_confirmation", "trend", "range_position", "range_rejection", "range_breakout", "move_extended",
                  "opposing_barrier", "context_market", "context_timeframe",
                  "context_trend", "observation"],
 }
@@ -84,6 +87,14 @@ def evaluate(obs, market, timeframe, mode):
         return _error("context")
     setup = obs["setup"]
     decision = obs["direction"]
+    range_side = None
+    if obs["trend"] == "RANGE" and obs["closed_confirmation"] == "YES" and obs["range_breakout"] == "NONE":
+        if obs["range_position"] == "LOWER" and obs["range_rejection"] == "BULLISH":
+            range_side = "BUY"
+        elif obs["range_position"] == "UPPER" and obs["range_rejection"] == "BEARISH":
+            range_side = "SELL"
+    if range_side:
+        decision = range_side
     # If the model did not provide its preferred side, use only a visible,
     # confirmed setup or an explicit visible directional trend as a fallback.
     if decision == "UNKNOWN" and obs["closed_confirmation"] == "YES" and setup.endswith(("_UP", "_DOWN")):
@@ -95,6 +106,15 @@ def evaluate(obs, market, timeframe, mode):
     direction = "UP" if decision == "BUY" else "DOWN"
     opposite = "DOWN" if direction == "UP" else "UP"
     caveats = []
+    if obs["trend"] == "RANGE":
+        if obs["range_position"] == "MIDDLE":
+            caveats.append("السعر في وسط النطاق؛ الاتجاه أقل وضوحًا")
+        elif not range_side and obs["range_breakout"] in {"NONE", "UNKNOWN"}:
+            caveats.append("لم يظهر ارتداد مؤكد من حد النطاق")
+        if obs["range_breakout"] == "UNKNOWN":
+            caveats.append("تعذر تأكيد وجود اختراق للنطاق")
+        if obs["range_breakout"] in {"UP", "DOWN"}:
+            caveats.append("ظهر اختراق لحد النطاق؛ قد يتغير سلوك التذبذب")
     if obs["market"] == "UNKNOWN" or obs["timeframe"] == "UNKNOWN":
         caveats.append("تعذر تأكيد الأصل أو الفريم من الصورة")
     if obs["right_edge"] != "YES":
@@ -110,6 +130,8 @@ def evaluate(obs, market, timeframe, mode):
     names = {"SWEEP_RECLAIM": "سحب سيولة واستعادة", "BREAK_RETEST": "اختراق وإعادة اختبار", "MOMENTUM": "زخم مؤكد"}
     setup_matches = setup.endswith("_" + direction) and obs["closed_confirmation"] == "YES"
     pattern = names.get(setup.rsplit("_", 1)[0], "ترجيح من حركة الشموع") if setup_matches else "ترجيح من حركة الشموع"
+    if range_side:
+        pattern = "ارتداد مؤكد من حد النطاق"
     return {"analysis": decision, "setup": pattern,
             "reason": "تقدير وقت الصورة، وليس سعرًا حيًا.",
             "warning": "تنبيه: " + "؛ ".join(caveats) if caveats else "",

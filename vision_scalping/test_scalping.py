@@ -17,6 +17,7 @@ def observation(**changes):
         "market": "BTCUSD", "timeframe": "M1", "readable": "YES", "right_edge": "YES",
         "closed_candles": 16, "direction": "BUY", "setup": "SWEEP_RECLAIM_UP",
         "closed_confirmation": "YES", "trend": "UP", "move_extended": "NO", "opposing_barrier": "NO",
+        "range_position": "UNKNOWN", "range_rejection": "UNKNOWN", "range_breakout": "UNKNOWN",
         "context_market": "UNKNOWN", "context_timeframe": "UNKNOWN", "context_trend": "UNKNOWN",
         "observation": "استعادة مستوى بعد سحب سيولة.",
     }
@@ -31,6 +32,25 @@ def image_bytes():
 
 
 class SignalEngineTests(unittest.TestCase):
+    def test_range_confirmed_lower_and_upper_rejections(self):
+        for position, rejection, expected, initial in (("LOWER", "BULLISH", "BUY", "SELL"), ("UPPER", "BEARISH", "SELL", "BUY")):
+            with self.subTest(position=position):
+                obs = observation(trend="RANGE", range_position=position, range_rejection=rejection,
+                                  range_breakout="NONE", direction=initial)
+                result = evaluate(obs, "BTCUSD", "M1", "balanced")
+                self.assertEqual(result["analysis"], expected)
+                self.assertIn("النطاق", result["setup"])
+
+    def test_unconfirmed_bounce_breakout_and_middle_do_not_force_reversal(self):
+        for change in ({"closed_confirmation": "NO"}, {"range_breakout": "DOWN"},
+                       {"range_position": "MIDDLE"}, {"range_rejection": "UNKNOWN"}):
+            obs = observation(trend="RANGE", range_position="LOWER", range_rejection="BULLISH",
+                              range_breakout="NONE", direction="SELL")
+            obs.update(change)
+            result = evaluate(obs, "BTCUSD", "M1", "balanced")
+            self.assertEqual(result["analysis"], "SELL")
+            self.assertTrue(result["warning"])
+
     def test_readable_chart_returns_model_direction(self):
         for side in ("BUY", "SELL"):
             with self.subTest(side=side):
@@ -96,7 +116,7 @@ class EndpointTests(unittest.TestCase):
         self.file = {"chart": ("chart.png", image_bytes(), "image/png")}
 
     def test_home_and_health(self):
-        self.assertEqual(self.client.get("/health").json()["version"], "scalping-independent-1.1")
+        self.assertEqual(self.client.get("/health").json()["version"], "range-independent-1.0")
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("'WAIT'", response.text)
