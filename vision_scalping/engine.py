@@ -29,6 +29,8 @@ OBSERVATION_SCHEMA = {
         "range_position": {"type": "string", "enum": ["LOWER", "MIDDLE", "UPPER", "UNKNOWN"]},
         "range_rejection": {"type": "string", "enum": ["BULLISH", "BEARISH", "NONE", "UNKNOWN"]},
         "range_breakout": {"type": "string", "enum": ["UP", "DOWN", "NONE", "UNKNOWN"]},
+        "reversal": {"type": "string", "enum": ["BULLISH", "BEARISH", "NONE", "UNKNOWN"]},
+        "volatility": {"type": "string", "enum": ["HIGH", "NORMAL", "LOW", "UNKNOWN"]},
         "move_extended": {"type": "string", "enum": YN_ENUM},
         "opposing_barrier": {"type": "string", "enum": YN_ENUM},
         "context_market": {"type": "string", "enum": MARKET_ENUM},
@@ -37,7 +39,7 @@ OBSERVATION_SCHEMA = {
         "observation": {"type": "string"},
     },
     "required": ["market", "timeframe", "readable", "right_edge", "closed_candles", "direction",
-                 "setup", "closed_confirmation", "trend", "range_position", "range_rejection", "range_breakout", "move_extended",
+                 "setup", "closed_confirmation", "trend", "range_position", "range_rejection", "range_breakout", "reversal", "volatility", "move_extended",
                  "opposing_barrier", "context_market", "context_timeframe",
                  "context_trend", "observation"],
 }
@@ -95,6 +97,13 @@ def evaluate(obs, market, timeframe, mode):
             range_side = "SELL"
     if range_side:
         decision = range_side
+    # A confirmed reversal may supply a missing direction, but conflicting
+    # chart evidence should never be silently overwritten.
+    reversal_side = {"BULLISH": "BUY", "BEARISH": "SELL"}.get(obs["reversal"])
+    opposing_breakout = (reversal_side == "BUY" and obs["range_breakout"] == "DOWN") or (reversal_side == "SELL" and obs["range_breakout"] == "UP")
+    confirmed_reversal = reversal_side if obs["closed_confirmation"] == "YES" and not opposing_breakout else None
+    if decision == "UNKNOWN" and confirmed_reversal:
+        decision = confirmed_reversal
     # If the model did not provide its preferred side, use only a visible,
     # confirmed setup or an explicit visible directional trend as a fallback.
     if decision == "UNKNOWN" and obs["closed_confirmation"] == "YES" and setup.endswith(("_UP", "_DOWN")):
@@ -106,6 +115,12 @@ def evaluate(obs, market, timeframe, mode):
     direction = "UP" if decision == "BUY" else "DOWN"
     opposite = "DOWN" if direction == "UP" else "UP"
     caveats = []
+    if obs["volatility"] == "HIGH":
+        caveats.append("تقلب مرتفع ظاهر في الشموع؛ قد يتغير السعر سريعًا")
+    if confirmed_reversal and confirmed_reversal != decision:
+        caveats.append("إشارة الانعكاس الظاهرة تعاكس الترجيح")
+    if opposing_breakout:
+        caveats.append("اختراق النطاق يعاكس الانعكاس المرصود")
     if obs["trend"] == "RANGE":
         if obs["range_position"] == "MIDDLE":
             caveats.append("السعر في وسط النطاق؛ الاتجاه أقل وضوحًا")
@@ -132,6 +147,8 @@ def evaluate(obs, market, timeframe, mode):
     pattern = names.get(setup.rsplit("_", 1)[0], "ترجيح من حركة الشموع") if setup_matches else "ترجيح من حركة الشموع"
     if range_side:
         pattern = "ارتداد مؤكد من حد النطاق"
+    elif confirmed_reversal == decision:
+        pattern = "انعكاس ظاهر بشمعة مغلقة"
     return {"analysis": decision, "setup": pattern,
             "reason": "تقدير وقت الصورة، وليس سعرًا حيًا.",
             "warning": "تنبيه: " + "؛ ".join(caveats) if caveats else "",

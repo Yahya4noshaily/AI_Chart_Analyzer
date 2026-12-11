@@ -18,6 +18,7 @@ def observation(**changes):
         "closed_candles": 16, "direction": "BUY", "setup": "SWEEP_RECLAIM_UP",
         "closed_confirmation": "YES", "trend": "UP", "move_extended": "NO", "opposing_barrier": "NO",
         "range_position": "UNKNOWN", "range_rejection": "UNKNOWN", "range_breakout": "UNKNOWN",
+        "reversal": "UNKNOWN", "volatility": "UNKNOWN",
         "context_market": "UNKNOWN", "context_timeframe": "UNKNOWN", "context_trend": "UNKNOWN",
         "observation": "استعادة مستوى بعد سحب سيولة.",
     }
@@ -32,6 +33,28 @@ def image_bytes():
 
 
 class SignalEngineTests(unittest.TestCase):
+    def test_confirmed_reversal_supplies_missing_direction(self):
+        for reversal, expected in (("BULLISH", "BUY"), ("BEARISH", "SELL")):
+            obs = observation(direction="UNKNOWN", trend="UNKNOWN", setup="NONE", reversal=reversal)
+            result = evaluate(obs, "BTCUSD", "M1", "balanced")
+            self.assertEqual(result["analysis"], expected)
+            self.assertIn("انعكاس", result["setup"])
+
+    def test_unconfirmed_reversal_does_not_create_direction(self):
+        obs = observation(direction="UNKNOWN", trend="UNKNOWN", setup="NONE", reversal="BULLISH", closed_confirmation="NO")
+        self.assertIn("error", evaluate(obs, "BTCUSD", "M1", "balanced"))
+
+    def test_conflict_and_high_volatility_are_visible(self):
+        obs = observation(direction="SELL", reversal="BULLISH", volatility="HIGH")
+        result = evaluate(obs, "BTCUSD", "M1", "balanced")
+        self.assertEqual(result["analysis"], "SELL")
+        self.assertIn("تقلب مرتفع", result["warning"])
+        self.assertIn("تعاكس", result["warning"])
+
+    def test_opposing_breakout_blocks_reversal_fallback(self):
+        obs = observation(direction="UNKNOWN", trend="RANGE", setup="NONE", reversal="BULLISH", range_breakout="DOWN")
+        self.assertIn("error", evaluate(obs, "BTCUSD", "M1", "balanced"))
+
     def test_range_confirmed_lower_and_upper_rejections(self):
         for position, rejection, expected, initial in (("LOWER", "BULLISH", "BUY", "SELL"), ("UPPER", "BEARISH", "SELL", "BUY")):
             with self.subTest(position=position):
@@ -116,7 +139,7 @@ class EndpointTests(unittest.TestCase):
         self.file = {"chart": ("chart.png", image_bytes(), "image/png")}
 
     def test_home_and_health(self):
-        self.assertEqual(self.client.get("/health").json()["version"], "range-independent-1.0")
+        self.assertEqual(self.client.get("/health").json()["version"], "pro-max-snapshot-1.0")
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("'WAIT'", response.text)

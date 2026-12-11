@@ -62,7 +62,16 @@ closed candles clearly remain inside the range, otherwise UNKNOWN. Never infer a
 rejection or breakout solely because the user selected this mode. A forming candle does
 not establish rejection or breakout. Set closed_confirmation to YES for a confirmed range
 rejection on a closed candle, even when the named setup is NONE. If a range is not visible, use UNKNOWN for all
-three range fields. Give priority to a clear breakout over a supposed countertrend bounce."""
+three range fields. Give priority to a clear breakout over a supposed countertrend bounce.
+Set reversal to BULLISH or BEARISH only when visible completed candles show a change
+of direction with a close beyond a recent opposing swing or a closed reclaim after a
+clear sweep; do not label a single forming candle as a reversal. Use NONE when clearly
+absent and UNKNOWN when unclear. Set closed_confirmation YES when that reversal is
+confirmed, even if named setup is NONE. Assess volatility only visually by comparing
+recent candle ranges with earlier visible candles in the same screenshot: HIGH, NORMAL,
+LOW or UNKNOWN. Do not claim measured volatility, ATR, future direction or odds.
+Where reversal and breakout evidence conflict, reflect the conflict in your choice and
+do not invent confirmation. The image is a snapshot and may not reflect the current market."""
 
 
 @app.middleware("http")
@@ -88,7 +97,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return {"ok": True, "version": "range-independent-1.0"}
+    return {"ok": True, "version": "pro-max-snapshot-1.0"}
 
 
 def image_data(data: bytes) -> str:
