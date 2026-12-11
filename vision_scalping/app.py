@@ -60,7 +60,8 @@ NONE only when clearly absent, otherwise UNKNOWN. range_breakout is UP or DOWN o
 a completed candle closing beyond a repeatedly visible boundary, NONE when the recent
 closed candles clearly remain inside the range, otherwise UNKNOWN. Never infer a range,
 rejection or breakout solely because the user selected this mode. A forming candle does
-not establish rejection or breakout. If a range is not visible, use UNKNOWN for all
+not establish rejection or breakout. Set closed_confirmation to YES for a confirmed range
+rejection on a closed candle, even when the named setup is NONE. If a range is not visible, use UNKNOWN for all
 three range fields. Give priority to a clear breakout over a supposed countertrend bounce."""
 
 
